@@ -1,17 +1,39 @@
 # Evaluation
 
-The starting point is [paired-counterfactual-eval](https://github.com/DU525/paired-counterfactual-eval), a separate evaluation package. Its original name and citation are retained.
+The starting point is [paired-counterfactual-eval](https://github.com/DU525/paired-counterfactual-eval). Its original name and citation are retained.
 
-The protocol restores a common decision state, evaluates a finite set of candidate first actions and uses a specified baseline policy for the subsequent trajectory. Let Y(a) denote the measured outcome of candidate a under that contract, b the reference action and w the action chosen by the model.
+## Paired evaluation
 
-- Opportunity: A = max Y(a) - Y(b).
-- Ranking regret: L = max Y(a) - Y(w).
-- Value gain: G = Y(w) - Y(b).
+Let $s$ be a restored decision state and $\mathcal{A}(s)$ a fixed, ordered set of candidate actions containing the reference action $b$. The world model selects an action $w$ from this set.
 
-These quantities satisfy G = A - L. This identity is algebraic; its purpose is to distinguish a lack of useful candidates from failure to select them.
+In the original protocol, each branch executes its candidate as the first action, followed by the frozen baseline policy in closed loop for the remainder of the horizon $H$. The outcome $Y(a)$ is the sum of collected rewards divided by $H$. Steps after early termination contribute zero reward.
 
-The reference action must be included in the candidate set for opportunity to be nonnegative. A change in candidate support, outcome definition, intervention duration or continuation policy changes the evaluation contract. Results from such contracts should not be pooled without justification.
+The three quantities are:
 
-The protocol uses independent origins as the statistical unit, rather than treating branches from one state as independent observations. Oracle outcomes are for evaluation, not policy inputs.
+$$
+A(s)=\max_{a\in\mathcal{A}(s)}Y(a)-Y(b)
+$$
 
-See the original [metric definitions](https://github.com/DU525/paired-counterfactual-eval/blob/main/docs/metrics.md) and [initial implementation](https://github.com/DU525/paired-counterfactual-eval/commit/57d37ba11155fe61930b701b25e8c9916a86aa77) for the implementation and its history.
+$$
+L(s)=\max_{a\in\mathcal{A}(s)}Y(a)-Y(w)
+$$
+
+$$
+G(s)=Y(w)-Y(b)=A(s)-L(s).
+$$
+
+Here $A$ is the opportunity, $L$ the ranking regret and $G$ the realized value gain. Inclusion of the reference guarantees $A\geq0$; selection from the candidate set guarantees $L\geq0$.
+
+The identity is algebraic. Its diagnostic use is to separate candidate coverage from the ability to select a better action. An extension to multi-step interventions or a different task utility requires its own evaluation contract; geometric progress, terminal success and horizon-averaged reward are not interchangeable.
+
+## Experimental comparisons
+
+- Specify the candidate support, reference action, outcome, horizon and continuation policy.
+- Establish equivalent starting states and record the randomness and execution contract.
+- Use independently sampled origins for statistical inference, not individual branches from an origin.
+- Keep oracle outcomes separate from deployment inputs.
+- Report physical integration counts and elapsed time separately when comparing computational reuse.
+
+These are evaluation requirements, not a claim that every study has already satisfied them.
+
+The original definitions are available in the [metric specification at the initial commit](https://github.com/DU525/paired-counterfactual-eval/blob/57d37ba11155fe61930b701b25e8c9916a86aa77/docs/metrics.md).
